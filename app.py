@@ -8,10 +8,9 @@ from flask import Flask, jsonify, render_template
 
 app = Flask(__name__)
 
+APP_VERSION = "1.2.0"
 SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
-
 KRAKEN_URL = "https://api.kraken.com/0/public/OHLC"
-
 KRAKEN_PAIRS = {
     "BTCUSDT": "XBTUSDT",
     "ETHUSDT": "ETHUSDT",
@@ -21,7 +20,14 @@ KRAKEN_PAIRS = {
 POLL_SECONDS = 15
 STARTING_BALANCE = 10000.0
 
+# Paper-trading risk controls. No real orders are sent by this application.
+RISK_PER_TRADE = 0.005       # 0.5% of estimated equity
+MAX_POSITION_NOTIONAL = 0.10 # 10% of equity per asset
+MAX_TOTAL_NOTIONAL = 0.20    # 20% of equity across all open positions
+
 lock = threading.RLock()
+cycle_lock = threading.Lock()
+wake_event = threading.Event()
 
 state = {
     "running": False,
@@ -30,6 +36,7 @@ state = {
     "positions": {},
     "trades": [],
     "signals": {},
+    "last_processed_candle": {},
     "last_update": None,
     "last_error": None,
     "starting_balance": STARTING_BALANCE,
@@ -37,78 +44,63 @@ state = {
 }
 
 
+def now_iso():
+    return datetime.now(timezone.utc).isoformat()
+
+
 def fetch_candles(symbol, interval=1, limit=100):
     pair = KRAKEN_PAIRS[symbol]
-
     response = requests.get(
         KRAKEN_URL,
         params={"pair": pair, "interval": interval},
         timeout=15,
-        headers={"User-Agent": "AI-Trader-Autonomous/1.1"},
+        headers={"User-Agent": f"AI-Trader-Autonomous/{APP_VERSION}"},
     )
-
     response.raise_for_status()
-
     data = response.json()
 
     if data.get("error"):
         raise ValueError("; ".join(data["error"]))
 
     result = data.get("result", {})
-    pair_key = next(
-        (key for key in result if key != "last"),
-        None
-    )
-
+    pair_key = next((key for key in result if key != "last"), None)
     if not pair_key:
         raise ValueError(f"Par {pair} não encontrado na Kraken.")
 
-    rows = result[pair_key]
-
-    # A última vela ainda está em formação.
-    rows = rows[:-1]
-
-    rows = rows[-limit:]
-
+    # A última vela da Kraken ainda está em formação; usamos apenas velas fechadas.
+    rows = result[pair_key][:-1][-limit:]
     if len(rows) < 30:
         raise ValueError("Histórico insuficiente de candles.")
 
     candles = []
-
     for row in rows:
+        open_ms = int(float(row[0]) * 1000)
         candles.append({
-            "open_time": int(float(row[0]) * 1000),
+            "open_time": open_ms,
             "open": float(row[1]),
             "high": float(row[2]),
             "low": float(row[3]),
             "close": float(row[4]),
             "volume": float(row[6]),
-            "close_time": int(float(row[0]) * 1000) + 60000,
+            "close_time": open_ms + interval * 60000,
         })
-
     return candles
 
 
 def ema(values, period):
     if len(values) < period:
         return None
-
     alpha = 2 / (period + 1)
     result = sum(values[:period]) / period
-
     for value in values[period:]:
         result = alpha * value + (1 - alpha) * result
-
     return result
 
 
 def rsi(values, period=14):
     if len(values) <= period:
         return None
-
-    gains = []
-    losses = []
-
+    gains, losses = [], []
     for i in range(1, len(values)):
         change = values[i] - values[i - 1]
         gains.append(max(change, 0))
@@ -116,67 +108,49 @@ def rsi(values, period=14):
 
     avg_gain = sum(gains[:period]) / period
     avg_loss = sum(losses[:period]) / period
-
     for i in range(period, len(gains)):
-        avg_gain = (
-            avg_gain * (period - 1) + gains[i]
-        ) / period
-
-        avg_loss = (
-            avg_loss * (period - 1) + losses[i]
-        ) / period
+        avg_gain = (avg_gain * (period - 1) + gains[i]) / period
+        avg_loss = (avg_loss * (period - 1) + losses[i]) / period
 
     if avg_loss == 0:
         return 100.0
-
     rs = avg_gain / avg_loss
-
     return 100 - (100 / (1 + rs))
 
 
 def atr(candles, period=14):
     if len(candles) <= period:
         return None
-
     trs = []
-
     for i in range(1, len(candles)):
         current = candles[i]
         previous_close = candles[i - 1]["close"]
-
-        tr = max(
+        trs.append(max(
             current["high"] - current["low"],
             abs(current["high"] - previous_close),
             abs(current["low"] - previous_close),
-        )
-
-        trs.append(tr)
-
+        ))
     return sum(trs[-period:]) / period
 
 
 def analyze_symbol(symbol):
     candles = fetch_candles(symbol)
-
     closes = [c["close"] for c in candles]
-
     fast = ema(closes, 9)
     slow = ema(closes, 21)
     momentum = rsi(closes, 14)
     volatility = atr(candles, 14)
-
-    price = closes[-1]
+    last = candles[-1]
+    price = last["close"]
 
     if None in (fast, slow, momentum, volatility):
         raise ValueError("Indicadores insuficientes.")
 
     signal = "AGUARDAR"
     reason = "Condições de entrada não confirmadas."
-
     if fast > slow and 50 <= momentum <= 68:
         signal = "COMPRA"
         reason = "EMA 9 acima da EMA 21 e RSI favorável."
-
     elif fast < slow and 32 <= momentum <= 50:
         signal = "VENDA"
         reason = "EMA 9 abaixo da EMA 21 e RSI favorável."
@@ -184,174 +158,213 @@ def analyze_symbol(symbol):
     return {
         "symbol": symbol,
         "price": price,
+        "high": last["high"],
+        "low": last["low"],
         "ema9": fast,
         "ema21": slow,
         "rsi": momentum,
         "atr": volatility,
         "signal": signal,
         "reason": reason,
-        "candle_time": candles[-1]["close_time"],
-        "updated": datetime.now(timezone.utc).isoformat(),
+        "candle_time": last["close_time"],
+        "updated": now_iso(),
     }
 
 
-def close_position(symbol, price, reason):
-    pos = state["positions"].pop(symbol, None)
+def estimated_equity_locked():
+    margin_total = sum(p["margin"] for p in state["positions"].values())
+    unrealized = 0.0
+    for symbol, pos in state["positions"].items():
+        current = state["signals"].get(symbol, {}).get("price", pos["entry"])
+        pnl = (current - pos["entry"]) * pos["quantity"]
+        if pos["side"] == "SHORT":
+            pnl = -pnl
+        unrealized += pnl
+    return state["balance"] + margin_total + unrealized
 
+
+def close_position_locked(symbol, price, reason):
+    pos = state["positions"].pop(symbol, None)
     if not pos:
         return
 
     pnl = (price - pos["entry"]) * pos["quantity"]
-
     if pos["side"] == "SHORT":
         pnl = -pnl
 
     state["balance"] += pos["margin"] + pnl
     state["realized_pnl"] += pnl
-
     state["trades"].insert(0, {
         "symbol": symbol,
         "side": pos["side"],
         "entry": pos["entry"],
         "exit": price,
+        "quantity": pos["quantity"],
         "pnl": pnl,
         "reason": reason,
-        "closed_at": datetime.now(timezone.utc).isoformat(),
+        "closed_at": now_iso(),
     })
-
     state["trades"] = state["trades"][:50]
 
 
-def process_market(symbol):
-    analysis = analyze_symbol(symbol)
+def process_analysis(analysis):
+    symbol = analysis["symbol"]
+    with lock:
+        if not state["running"]:
+            return
 
-    state["signals"][symbol] = analysis
+        state["signals"][symbol] = analysis
 
-    pos = state["positions"].get(symbol)
-    price = analysis["price"]
+        # Cada candle fechado só pode gerar uma decisão de entrada/saída.
+        candle_time = analysis["candle_time"]
+        if state["last_processed_candle"].get(symbol) == candle_time:
+            return
+        state["last_processed_candle"][symbol] = candle_time
 
-    if pos:
-        if pos["side"] == "LONG":
-            if price <= pos["stop"]:
-                close_position(symbol, price, "STOP LOSS")
+        price = analysis["price"]
+        high = analysis["high"]
+        low = analysis["low"]
+        pos = state["positions"].get(symbol)
 
-            elif price >= pos["target"]:
-                close_position(symbol, price, "TAKE PROFIT")
+        if pos:
+            if pos["side"] == "LONG":
+                # Se stop e alvo forem atingidos no mesmo candle, assumimos o stop
+                # primeiro: abordagem conservadora quando não há dados intr candle.
+                if low <= pos["stop"]:
+                    close_position_locked(symbol, pos["stop"], "STOP LOSS")
+                elif high >= pos["target"]:
+                    close_position_locked(symbol, pos["target"], "TAKE PROFIT")
+                elif analysis["signal"] == "VENDA":
+                    close_position_locked(symbol, price, "Sinal contrário")
+            else:
+                if high >= pos["stop"]:
+                    close_position_locked(symbol, pos["stop"], "STOP LOSS")
+                elif low <= pos["target"]:
+                    close_position_locked(symbol, pos["target"], "TAKE PROFIT")
+                elif analysis["signal"] == "COMPRA":
+                    close_position_locked(symbol, price, "Sinal contrário")
+            return
 
-            elif analysis["signal"] == "VENDA":
-                close_position(symbol, price, "Sinal contrário")
+        if analysis["signal"] not in ("COMPRA", "VENDA"):
+            return
 
+        equity = estimated_equity_locked()
+        risk_cash = equity * RISK_PER_TRADE
+        stop_distance = max(analysis["atr"] * 1.5, price * 0.001)
+        quantity = risk_cash / stop_distance if stop_distance > 0 else 0
+
+        current_exposure = sum(
+            p["entry"] * p["quantity"] for p in state["positions"].values()
+        )
+        available_exposure = max(0.0, equity * MAX_TOTAL_NOTIONAL - current_exposure)
+        max_this_position = min(equity * MAX_POSITION_NOTIONAL, available_exposure)
+        notional = min(quantity * price, max_this_position, state["balance"])
+
+        if notional <= 0 or price <= 0:
+            return
+
+        quantity = notional / price
+        side = "LONG" if analysis["signal"] == "COMPRA" else "SHORT"
+        if side == "LONG":
+            stop = price - stop_distance
+            target = price + stop_distance * 2
         else:
-            if price >= pos["stop"]:
-                close_position(symbol, price, "STOP LOSS")
+            stop = price + stop_distance
+            target = price - stop_distance * 2
 
-            elif price <= pos["target"]:
-                close_position(symbol, price, "TAKE PROFIT")
+        state["balance"] -= notional
+        state["positions"][symbol] = {
+            "symbol": symbol,
+            "side": side,
+            "entry": price,
+            "quantity": quantity,
+            "margin": notional,
+            "stop": stop,
+            "target": target,
+            "opened_at": now_iso(),
+        }
 
-            elif analysis["signal"] == "COMPRA":
-                close_position(symbol, price, "Sinal contrário")
 
+def run_cycle():
+    if not cycle_lock.acquire(blocking=False):
         return
 
-    if analysis["signal"] not in ("COMPRA", "VENDA"):
-        return
+    errors = []
+    try:
+        with lock:
+            if not state["running"]:
+                return
 
-    equity = (
-        state["balance"]
-        + sum(p["margin"] for p in state["positions"].values())
-    )
+        for symbol in SYMBOLS:
+            with lock:
+                if not state["running"]:
+                    break
+            try:
+                analysis = analyze_symbol(symbol)
+                process_analysis(analysis)
+            except Exception as exc:
+                errors.append(f"{symbol}: {str(exc)[:120]}")
 
-    risk_cash = equity * 0.01
+        with lock:
+            state["cycles"] += 1
+            state["last_update"] = now_iso()
+            state["last_error"] = " | ".join(errors) if errors else None
+    finally:
+        cycle_lock.release()
 
-    stop_distance = max(
-        analysis["atr"] * 1.5,
-        price * 0.001
-    )
 
-    quantity = risk_cash / stop_distance
+def background_engine():
+    while True:
+        if not state["running"]:
+            wake_event.wait(timeout=1)
+            wake_event.clear()
+            continue
 
-    notional = quantity * price
-    max_notional = equity * 0.10
-
-    if notional > max_notional:
-        quantity = max_notional / price
-        notional = max_notional
-
-    margin = notional
-
-    if margin <= 0 or state["balance"] < margin:
-        return
-
-    side = (
-        "LONG"
-        if analysis["signal"] == "COMPRA"
-        else "SHORT"
-    )
-
-    if side == "LONG":
-        stop = price - stop_distance
-        target = price + stop_distance * 2
-    else:
-        stop = price + stop_distance
-        target = price - stop_distance * 2
-
-    state["balance"] -= margin
-
-    state["positions"][symbol] = {
-        "symbol": symbol,
-        "side": side,
-        "entry": price,
-        "quantity": quantity,
-        "margin": margin,
-        "stop": stop,
-        "target": target,
-        "opened_at": datetime.now(timezone.utc).isoformat(),
-    }
+        run_cycle()
+        wake_event.wait(timeout=POLL_SECONDS)
+        wake_event.clear()
 
 
 def snapshot():
-    positions = []
-    unrealized = 0.0
+    with lock:
+        positions = []
+        unrealized = 0.0
 
-    for symbol, pos in state["positions"].items():
-        current = state["signals"].get(
-            symbol, {}
-        ).get("price", pos["entry"])
+        for symbol, pos in state["positions"].items():
+            current = state["signals"].get(symbol, {}).get("price", pos["entry"])
+            pnl = (current - pos["entry"]) * pos["quantity"]
+            if pos["side"] == "SHORT":
+                pnl = -pnl
+            unrealized += pnl
+            positions.append({
+                **pos,
+                "current": current,
+                "unrealized_pnl": pnl,
+            })
 
-        pnl = (current - pos["entry"]) * pos["quantity"]
+        equity = state["balance"] + sum(
+            p["margin"] for p in state["positions"].values()
+        ) + unrealized
 
-        if pos["side"] == "SHORT":
-            pnl = -pnl
-
-        unrealized += pnl
-
-        positions.append({
-            **pos,
-            "current": current,
-            "unrealized_pnl": pnl,
-        })
-
-    equity = (
-        state["balance"]
-        + sum(p["margin"] for p in state["positions"].values())
-        + unrealized
-    )
-
-    return {
-        "running": state["running"],
-        "balance": state["balance"],
-        "equity": equity,
-        "realized_pnl": state["realized_pnl"],
-        "unrealized_pnl": unrealized,
-        "positions": positions,
-        "signals": list(state["signals"].values()),
-        "trades": state["trades"][:20],
-        "last_update": state["last_update"],
-        "last_error": state["last_error"],
-        "cycles": state["cycles"],
-        "mode": "SIMULAÇÃO",
-        "symbols": SYMBOLS,
-    }
+        return {
+            "running": state["running"],
+            "engine": "AUTOMÁTICO EM SEGUNDO PLANO",
+            "version": APP_VERSION,
+            "balance": state["balance"],
+            "equity": equity,
+            "realized_pnl": state["realized_pnl"],
+            "unrealized_pnl": unrealized,
+            "positions": positions,
+            "signals": list(state["signals"].values()),
+            "trades": state["trades"][:20],
+            "last_update": state["last_update"],
+            "last_error": state["last_error"],
+            "cycles": state["cycles"],
+            "mode": "SIMULAÇÃO",
+            "symbols": SYMBOLS,
+            "risk_per_trade_pct": RISK_PER_TRADE * 100,
+            "max_total_exposure_pct": MAX_TOTAL_NOTIONAL * 100,
+        }
 
 
 @app.get("/")
@@ -364,15 +377,16 @@ def health():
     return jsonify({
         "ok": True,
         "app": "AI TRADER AUTONOMOUS",
-        "version": "1.1.0",
+        "version": APP_VERSION,
         "data_source": "Kraken",
+        "mode": "SIMULAÇÃO",
+        "engine": "background-thread",
     })
 
 
 @app.get("/api/status")
 def status():
-    with lock:
-        return jsonify(snapshot())
+    return jsonify(snapshot())
 
 
 @app.post("/api/start")
@@ -380,10 +394,10 @@ def start():
     with lock:
         state["running"] = True
         state["last_error"] = None
-
+    wake_event.set()
     return jsonify({
         "ok": True,
-        "message": "Análise iniciada em modo simulado."
+        "message": "Motor automático iniciado em modo simulado.",
     })
 
 
@@ -391,11 +405,8 @@ def start():
 def stop():
     with lock:
         state["running"] = False
-
-    return jsonify({
-        "ok": True,
-        "message": "Análise pausada."
-    })
+    wake_event.set()
+    return jsonify({"ok": True, "message": "Motor automático pausado."})
 
 
 @app.post("/api/reset")
@@ -407,48 +418,27 @@ def reset():
         state["positions"] = {}
         state["trades"] = []
         state["signals"] = {}
+        state["last_processed_candle"] = {}
         state["last_update"] = None
         state["last_error"] = None
         state["cycles"] = 0
-
-    return jsonify({
-        "ok": True,
-        "message": "Simulação reiniciada."
-    })
+    wake_event.set()
+    return jsonify({"ok": True, "message": "Simulação reiniciada."})
 
 
+# Compatibilidade: o painel novo não precisa chamar este endpoint.
 @app.post("/api/tick")
 def tick():
-    with lock:
-        if not state["running"]:
-            return jsonify(snapshot())
-
-        errors = []
-
-        for symbol in SYMBOLS:
-            try:
-                process_market(symbol)
-
-            except Exception as exc:
-                errors.append(
-                    f"{symbol}: {str(exc)[:120]}"
-                )
-
-        state["cycles"] += 1
-        state["last_update"] = datetime.now(
-            timezone.utc
-        ).isoformat()
-
-        state["last_error"] = (
-            " | ".join(errors) if errors else None
-        )
-
-        return jsonify(snapshot())
+    run_cycle()
+    return jsonify(snapshot())
 
 
 if __name__ == "__main__":
-    app.run(
-        host="0.0.0.0",
-        port=int(os.getenv("PORT", "5000")),
-        debug=False
-    )
+    worker = threading.Thread(target=background_engine, daemon=True, name="trader-engine")
+    worker.start()
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")), debug=False)
+else:
+    # Gunicorn importa o módulo; iniciamos um motor por worker.
+    # No Render, mantenha exatamente um worker no Start Command.
+    worker = threading.Thread(target=background_engine, daemon=True, name="trader-engine")
+    worker.start()
