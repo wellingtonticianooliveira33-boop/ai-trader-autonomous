@@ -1,28 +1,14 @@
-
 <!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b1220">
-<title>AI TRADER AUTONOMOUS V1.2.3</title>
+<title>AI TRADER AUTONOMOUS V1.2.4</title>
 <style>
-:root{
- color-scheme:dark;
- --bg:#0b1220;
- --panel:#121d30;
- --line:#26354d;
- --muted:#93a4bd;
- --text:#f3f6fb;
- --green:#24c78a;
- --red:#ff647c;
- --blue:#67a8ff;
-}
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--line:#26354d;--muted:#93a4bd;--text:#f3f6fb;--green:#24c78a;--red:#ff647c;--blue:#67a8ff}
 *{box-sizing:border-box}
-body{
- margin:0;background:var(--bg);color:var(--text);
- font:15px system-ui,-apple-system,Segoe UI,sans-serif
-}
+body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
 .wrap{max-width:1000px;margin:auto;padding:18px 14px 36px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
 h1{font-size:20px;letter-spacing:.4px;margin:0}
@@ -32,9 +18,7 @@ h1{font-size:20px;letter-spacing:.4px;margin:0}
 .notice.danger{background:#421e2a;border-color:#963b53;color:#ffc0cb}
 .controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-bottom:14px}
 button{border:0;border-radius:11px;padding:13px 8px;font-weight:800;color:white;background:#24334a;font-size:13px;cursor:pointer}
-button.primary{background:#087d5a}
-button.stop{background:#9c3046}
-button.save{background:#225a9b;width:100%;margin-top:12px}
+button.primary{background:#087d5a}button.stop{background:#9c3046}button.save{background:#225a9b;width:100%;margin-top:12px}
 button:disabled{opacity:.4;cursor:not-allowed}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
@@ -45,55 +29,31 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .market{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .signal{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:9px}
 .tag{font-size:10px;font-weight:800;border-radius:20px;padding:5px 8px;background:#29364b;color:#c6d3e5}
-.buy{background:#124b3b;color:#7ef0c0}
-.sell{background:#592638;color:#ff9cad}
+.buy{background:#124b3b;color:#7ef0c0}.sell{background:#592638;color:#ff9cad}
 .row{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}
-.row:last-child{border:0}
-.positive{color:var(--green)}
-.negative{color:var(--red)}
+.row:last-child{border:0}.positive{color:var(--green)}.negative{color:var(--red)}
 .error{color:#ffb2bd;font-size:12px;line-height:1.5;margin-top:10px}
-.field{margin-top:12px}
-.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
-input,select{
- width:100%;padding:11px;border:1px solid var(--line);
- border-radius:9px;background:#0b1628;color:var(--text);
- font-size:14px;outline:none
-}
+.field{margin-top:12px}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#0b1628;color:var(--text);font-size:14px;outline:none}
 input:focus,select:focus{border-color:var(--blue)}
 .check{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:12px}
 .check input{width:17px;height:17px}
 .config-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .status-box{margin-top:12px;padding:11px;border-radius:10px;background:#0b1628;border:1px solid var(--line);font-size:12px;line-height:1.6}
 footer{color:var(--muted);font-size:11px;line-height:1.5;margin-top:20px}
-@media(max-width:520px){
- .grid{grid-template-columns:1fr 1fr}
- .market{grid-template-columns:1fr}
- .value{font-size:20px}
- .controls{gap:7px}
- button{font-size:11px;padding:13px 5px}
- .config-grid{grid-template-columns:1fr}
-}
+@media(max-width:520px){.grid{grid-template-columns:1fr 1fr}.market{grid-template-columns:1fr}.value{font-size:20px}.controls{gap:7px}button{font-size:11px;padding:13px 5px}.config-grid{grid-template-columns:1fr}}
 </style>
 </head>
-
 <body>
 <main class="wrap">
-
 <header class="top">
- <div>
-  <h1>🤖 AI TRADER AUTONOMOUS</h1>
-  <div class="sub">CENTRAL DE ANÁLISE • VERSÃO 1.2.3</div>
- </div>
+ <div><h1>🤖 AI TRADER AUTONOMOUS</h1><div class="sub">CENTRAL DE ANÁLISE • VERSÃO 1.2.4</div></div>
  <span class="pill">PAPER TRADING</span>
 </header>
 
 <div class="notice">
- <b>MODO SIMULADO.</b>
- Nenhuma ordem real é enviada. O Render gratuito pode dormir ou reiniciar.
- O estado em memória pode ser perdido em reinicializações.
- O motor em segundo plano não tem garantia de funcionamento contínuo.
+ <b>MODO SIMULADO.</b> Nenhuma ordem real é enviada. O preço ao vivo vem do Ticker público da Kraken, consultado aproximadamente a cada 15 segundos pelo motor. O Render gratuito pode dormir ou reiniciar; o estado em memória pode ser perdido e não há garantia de funcionamento contínuo.
 </div>
-
 <div id="globalAlert" class="notice danger" hidden></div>
 
 <div class="controls">
@@ -103,260 +63,116 @@ footer{color:var(--muted);font-size:11px;line-height:1.5;margin-top:20px}
 </div>
 
 <div class="section">💰 RESULTADO DA SIMULAÇÃO</div>
-
 <section class="grid">
- <div class="card">
-  <div class="label">Patrimônio virtual</div>
-  <div class="value" id="equity">US$ 10.000,00</div>
-  <div class="small">Saldo + posições + resultado aberto</div>
- </div>
-
- <div class="card">
-  <div class="label">Resultado realizado</div>
-  <div class="value" id="realized">US$ 0,00</div>
-  <div class="small">Operações encerradas</div>
- </div>
-
- <div class="card">
-  <div class="label">Resultado em aberto</div>
-  <div class="value" id="unrealized">US$ 0,00</div>
-  <div class="small">Posições simuladas</div>
- </div>
-
- <div class="card">
-  <div class="label">Resultado da sessão</div>
-  <div class="value" id="sessionPnl">US$ 0,00</div>
-  <div class="small">Desde o último início do motor</div>
- </div>
+ <div class="card"><div class="label">Patrimônio virtual</div><div class="value" id="equity">US$ 10.000,00</div><div class="small">Saldo + capital reservado + resultado aberto</div></div>
+ <div class="card"><div class="label">Resultado realizado</div><div class="value" id="realized">US$ 0,00</div><div class="small">Operações encerradas</div></div>
+ <div class="card"><div class="label">Resultado em aberto</div><div class="value" id="unrealized">US$ 0,00</div><div class="small">Calculado pelo último preço recebido</div></div>
+ <div class="card"><div class="label">Resultado da sessão</div><div class="value" id="sessionPnl">US$ 0,00</div><div class="small">Desde o último início do motor</div></div>
 </section>
 
 <div class="section">⚙️ GERENCIAMENTO DE RISCO</div>
-
 <section class="card">
-
- <div class="field">
-  <label for="managementMode">Modo de gerenciamento</label>
+ <div class="field"><label for="managementMode">Modo de gerenciamento</label>
   <select id="managementMode" onchange="updateModeVisibility()">
    <option value="manual">Manual — valores escolhidos por mim</option>
    <option value="automatic">Automático — cálculo pelo robô</option>
    <option value="custom">Personalizado — misturar manual e automático</option>
   </select>
  </div>
-
  <div id="individualConfig">
   <div class="config-grid">
-
-   <div class="field">
-    <label for="individualTarget">Meta individual (US$)</label>
-    <input id="individualTarget" type="number" min="0.01" step="0.01" value="100">
-   </div>
-
-   <div class="field">
-    <label for="individualStop">Stop Loss individual (US$)</label>
-    <input id="individualStop" type="number" min="0.01" step="0.01" value="30">
-   </div>
-
+   <div class="field"><label for="individualTarget">Meta individual (US$)</label><input id="individualTarget" type="number" min="0.01" step="0.01" value="100"></div>
+   <div class="field"><label for="individualStop">Stop Loss individual (US$)</label><input id="individualStop" type="number" min="0.01" step="0.01" value="30"></div>
   </div>
-
   <div id="customModes" hidden>
    <div class="config-grid">
-    <div class="field">
-     <label for="targetMode">Cálculo da meta individual</label>
-     <select id="targetMode">
-      <option value="fixed">Valor fixo em dólares</option>
-      <option value="auto">Automático pelo ATR</option>
-     </select>
-    </div>
-
-    <div class="field">
-     <label for="stopMode">Cálculo do Stop Loss</label>
-     <select id="stopMode">
-      <option value="fixed">Valor fixo em dólares</option>
-      <option value="auto">Automático pelo ATR</option>
-     </select>
-    </div>
+    <div class="field"><label for="targetMode">Cálculo da meta individual</label><select id="targetMode"><option value="fixed">Valor fixo em dólares</option><option value="auto">Automático pelo ATR</option></select></div>
+    <div class="field"><label for="stopMode">Cálculo do Stop Loss</label><select id="stopMode"><option value="fixed">Valor fixo em dólares</option><option value="auto">Automático pelo ATR</option></select></div>
    </div>
   </div>
  </div>
-
  <div class="section">🛡️ PROTEÇÃO GLOBAL DA SESSÃO</div>
-
- <div class="small">
-  Os limites globais consideram o resultado realizado e o resultado
-  das posições ainda abertas.
- </div>
-
+ <div class="small">Os limites globais consideram o resultado realizado e o resultado das posições ainda abertas, calculado pelo último ticker recebido.</div>
  <div class="config-grid">
-  <div class="field">
-   <label for="globalTarget">Meta global (US$)</label>
-   <input id="globalTarget" type="number" min="0.01" step="0.01" value="100">
-   <label class="check">
-    <input id="globalTargetEnabled" type="checkbox" checked>
-    Ativar meta global
-   </label>
-  </div>
-
-  <div class="field">
-   <label for="globalStop">Stop Loss global (US$)</label>
-   <input id="globalStop" type="number" min="0.01" step="0.01" value="30">
-   <label class="check">
-    <input id="globalStopEnabled" type="checkbox" checked>
-    Ativar Stop Loss global
-   </label>
-  </div>
+  <div class="field"><label for="globalTarget">Meta global (US$)</label><input id="globalTarget" type="number" min="0.01" step="0.01" value="100"><label class="check"><input id="globalTargetEnabled" type="checkbox" checked>Ativar meta global</label></div>
+  <div class="field"><label for="globalStop">Stop Loss global (US$)</label><input id="globalStop" type="number" min="0.01" step="0.01" value="30"><label class="check"><input id="globalStopEnabled" type="checkbox" checked>Ativar Stop Loss global</label></div>
  </div>
-
- <button class="save" id="saveConfig" onclick="saveConfig()">
-  💾 SALVAR CONFIGURAÇÕES
- </button>
-
- <div id="configMessage" class="small">
-  Configurações carregadas do servidor.
- </div>
-
- <div class="status-box">
-  <b>Como funciona:</b><br>
-  • Individual: encerra somente a posição que atingir sua meta ou seu stop.<br>
-  • Global: encerra todas as posições e bloqueia o motor ao atingir o limite da sessão.<br>
-  • Após um limite global, é necessário clicar em INICIAR para liberar uma nova sessão.
- </div>
-
+ <button class="save" id="saveConfig" onclick="saveConfig()">💾 SALVAR CONFIGURAÇÕES</button>
+ <div id="configMessage" class="small">Configurações carregadas do servidor.</div>
+ <div class="status-box"><b>Como funciona:</b><br>• Individual: verifica meta e stop com o último preço recebido; fecha somente a posição correspondente.<br>• Global: fecha todas as posições simuladas e bloqueia o motor ao atingir o limite da sessão.<br>• Após um limite global, clique em INICIAR para liberar uma nova sessão.<br>• A verificação é periódica; movimentos entre consultas podem não ser capturados no instante exato.</div>
 </section>
 
 <div class="section">⚙️ MOTOR E CONTROLES</div>
-
 <section class="grid">
- <div class="card">
-  <div class="label">Estado do motor</div>
-  <div class="value" id="engineState">PAUSADO</div>
-  <div class="small" id="engineStage">Aguardando início</div>
- </div>
-
- <div class="card">
-  <div class="label">Última análise</div>
-  <div class="value" id="lastUpdate" style="font-size:16px">—</div>
-  <div class="small" id="riskInfo">
-   Risco por operação: 0,5% • Exposição máxima: 20%
-  </div>
- </div>
-
- <div class="card">
-  <div class="label">Ciclos de análise</div>
-  <div class="value" id="cycles">0</div>
-  <div class="small" id="state">Aguardando início</div>
- </div>
-
- <div class="card">
-  <div class="label">Posições abertas</div>
-  <div class="value" id="positionCount">0</div>
-  <div class="small">Operações simuladas</div>
- </div>
+ <div class="card"><div class="label">Estado do motor</div><div class="value" id="engineState">PAUSADO</div><div class="small" id="engineStage">Aguardando início</div></div>
+ <div class="card"><div class="label">Última análise</div><div class="value" id="lastUpdate" style="font-size:16px">—</div><div class="small" id="riskInfo">Risco por operação: 0,5% • Exposição máxima: 20%</div></div>
+ <div class="card"><div class="label">Ciclos de análise</div><div class="value" id="cycles">0</div><div class="small" id="state">Aguardando início</div></div>
+ <div class="card"><div class="label">Posições abertas</div><div class="value" id="positionCount">0</div><div class="small">Operações simuladas</div></div>
+ <div class="card"><div class="label">Última atualização Ticker</div><div class="value" id="tickerUpdate" style="font-size:16px">—</div><div class="small">Preço consultado na Kraken</div></div>
+ <div class="card"><div class="label">Frequência prevista</div><div class="value" id="pollInterval">15 s</div><div class="small">Intervalo aproximado entre ciclos</div></div>
 </section>
 
 <div class="section">📊 MERCADOS MONITORADOS</div>
-<section class="market" id="markets">
- <div class="card"><div class="label">Carregando ativos...</div></div>
-</section>
+<section class="market" id="markets"><div class="card"><div class="label">Carregando ativos...</div></div></section>
 
 <div class="section">🧾 POSIÇÕES SIMULADAS</div>
-<section class="card" id="positions">
- <div class="small">Nenhuma posição aberta.</div>
-</section>
+<section class="card" id="positions"><div class="small">Nenhuma posição aberta.</div></section>
 
 <div class="section">📚 HISTÓRICO DE OPERAÇÕES</div>
-<section class="card" id="trades">
- <div class="small">Nenhuma operação encerrada.</div>
-</section>
+<section class="card" id="trades"><div class="small">Nenhuma operação encerrada.</div></section>
 
 <div id="error" class="error"></div>
-
 <footer>
- V1.2.3 • Estratégia experimental: EMA 9/21 + RSI 14.
- Stop automático baseado em ATR e alvo automático de 2R.
- Os valores fixos individuais representam lucro ou perda estimados
- em dólares por operação. A execução usa candles fechados e pode
- apresentar diferenças em relação ao preço real de execução.
- A simulação não considera integralmente taxas, spread, slippage,
- funding ou latência. O Render gratuito não garante execução contínua.
+ V1.2.4 • Estratégia experimental: EMA 9/21 + RSI 14. Os sinais usam candles fechados; o acompanhamento de posições e limites usa snapshots do Ticker público. Stops e alvos são simulados e não representam ordens colocadas na corretora. O polling pode perder movimentos rápidos; latência, spread, slippage, taxas e funding não são integralmente simulados. O Render gratuito não garante execução contínua.
 </footer>
-
 </main>
 
 <script>
-let busy = false;
-let configEditing = false;
+let busy=false;
+let configEditing=false;
 
-const money = n =>
- 'US$ ' + Number(n || 0).toLocaleString('pt-BR',{
-  minimumFractionDigits:2,
-  maximumFractionDigits:2
- });
+const money=n=>'US$ '+Number(n||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=(n,d=2)=>Number(n||0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 
-const num = (n,d=2) =>
- Number(n || 0).toLocaleString('pt-BR',{
-  minimumFractionDigits:d,
-  maximumFractionDigits:d
- });
-
-function showError(message){
- document.getElementById('error').textContent = message || '';
-}
-
+function showError(message){document.getElementById('error').textContent=message||'';}
 function updateModeVisibility(){
- const mode = document.getElementById('managementMode').value;
- document.getElementById('individualConfig').hidden = mode === 'automatic';
- document.getElementById('customModes').hidden = mode !== 'custom';
+ const mode=document.getElementById('managementMode').value;
+ document.getElementById('individualConfig').hidden=mode==='automatic';
+ document.getElementById('customModes').hidden=mode!=='custom';
 }
-
 function setConfigForm(c){
  if(configEditing)return;
-
- document.getElementById('managementMode').value = c.management_mode;
- document.getElementById('individualTarget').value = c.individual_target_usd;
- document.getElementById('individualStop').value = c.individual_stop_usd;
- document.getElementById('targetMode').value = c.individual_target_mode;
- document.getElementById('stopMode').value = c.individual_stop_mode;
- document.getElementById('globalTarget').value = c.global_target_usd;
- document.getElementById('globalStop').value = c.global_stop_usd;
- document.getElementById('globalTargetEnabled').checked = c.global_target_enabled;
- document.getElementById('globalStopEnabled').checked = c.global_stop_enabled;
-
+ document.getElementById('managementMode').value=c.management_mode;
+ document.getElementById('individualTarget').value=c.individual_target_usd;
+ document.getElementById('individualStop').value=c.individual_stop_usd;
+ document.getElementById('targetMode').value=c.individual_target_mode;
+ document.getElementById('stopMode').value=c.individual_stop_mode;
+ document.getElementById('globalTarget').value=c.global_target_usd;
+ document.getElementById('globalStop').value=c.global_stop_usd;
+ document.getElementById('globalTargetEnabled').checked=c.global_target_enabled;
+ document.getElementById('globalStopEnabled').checked=c.global_stop_enabled;
  updateModeVisibility();
 }
-
-document.querySelectorAll(
- '#managementMode,#individualTarget,#individualStop,#targetMode,#stopMode,#globalTarget,#globalStop,#globalTargetEnabled,#globalStopEnabled'
-).forEach(element=>{
- element.addEventListener('focus',()=>{configEditing=true;});
- element.addEventListener('blur',()=>{configEditing=false;});
+document.querySelectorAll('#managementMode,#individualTarget,#individualStop,#targetMode,#stopMode,#globalTarget,#globalStop,#globalTargetEnabled,#globalStopEnabled').forEach(el=>{
+ el.addEventListener('focus',()=>{configEditing=true;});
+ el.addEventListener('blur',()=>{configEditing=false;});
 });
-
 async function action(url){
  try{
-  const response = await fetch(url,{method:'POST'});
-
-  const data = await response.json();
-
-  if(!response.ok){
-   throw new Error(data.error || 'HTTP '+response.status);
-  }
-
+  const response=await fetch(url,{method:'POST'});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'HTTP '+response.status);
   await refresh();
- }catch(e){
-  showError('Falha na operação: '+e.message);
- }
+ }catch(e){showError('Falha na operação: '+e.message);}
 }
-
 async function resetSim(){
  if(!confirm('Apagar posições, histórico e reiniciar o saldo virtual?'))return;
  await action('/api/reset');
 }
-
 async function saveConfig(){
- const button = document.getElementById('saveConfig');
- const message = document.getElementById('configMessage');
-
- const config = {
+ const button=document.getElementById('saveConfig');
+ const message=document.getElementById('configMessage');
+ const config={
   management_mode:document.getElementById('managementMode').value,
   individual_target_mode:document.getElementById('targetMode').value,
   individual_stop_mode:document.getElementById('stopMode').value,
@@ -367,173 +183,84 @@ async function saveConfig(){
   global_target_enabled:document.getElementById('globalTargetEnabled').checked,
   global_stop_enabled:document.getElementById('globalStopEnabled').checked
  };
-
- if(config.management_mode !== 'automatic'){
-  if(!Number.isFinite(config.individual_target_usd) || config.individual_target_usd <= 0){
-   message.textContent = 'Informe uma meta individual válida.';
-   return;
-  }
-
-  if(!Number.isFinite(config.individual_stop_usd) || config.individual_stop_usd <= 0){
-   message.textContent = 'Informe um Stop Loss individual válido.';
-   return;
-  }
+ if(config.management_mode!=='automatic'){
+  if(!Number.isFinite(config.individual_target_usd)||config.individual_target_usd<=0){message.textContent='Informe uma meta individual válida.';return;}
+  if(!Number.isFinite(config.individual_stop_usd)||config.individual_stop_usd<=0){message.textContent='Informe um Stop Loss individual válido.';return;}
  }
-
- if(!Number.isFinite(config.global_target_usd) || config.global_target_usd <= 0){
-  message.textContent = 'Informe uma meta global válida.';
-  return;
- }
-
- if(!Number.isFinite(config.global_stop_usd) || config.global_stop_usd <= 0){
-  message.textContent = 'Informe um Stop Loss global válido.';
-  return;
- }
-
- button.disabled = true;
- message.textContent = 'Salvando...';
-
+ if(!Number.isFinite(config.global_target_usd)||config.global_target_usd<=0){message.textContent='Informe uma meta global válida.';return;}
+ if(!Number.isFinite(config.global_stop_usd)||config.global_stop_usd<=0){message.textContent='Informe um Stop Loss global válido.';return;}
+ button.disabled=true;message.textContent='Salvando...';
  try{
-  const response = await fetch('/api/config',{
-   method:'POST',
-   headers:{'Content-Type':'application/json'},
-   body:JSON.stringify(config)
-  });
-
-  const data = await response.json();
-
-  if(!response.ok || !data.ok){
-   throw new Error(data.error || 'Não foi possível salvar.');
-  }
-
-  message.textContent = 'Configurações salvas com sucesso.';
-  configEditing = false;
-  await refresh();
-
- }catch(e){
-  message.textContent = 'Erro: '+e.message;
- }finally{
-  button.disabled = false;
- }
+  const response=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(config)});
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error(data.error||'Não foi possível salvar.');
+  message.textContent='Configurações salvas com sucesso.';
+  configEditing=false;await refresh();
+ }catch(e){message.textContent='Erro: '+e.message;}
+ finally{button.disabled=false;}
 }
-
 function render(s){
- document.getElementById('equity').textContent = money(s.equity);
- document.getElementById('realized').textContent = money(s.realized_pnl);
- document.getElementById('unrealized').textContent = money(s.unrealized_pnl);
- document.getElementById('sessionPnl').textContent = money(s.session_pnl);
+ document.getElementById('equity').textContent=money(s.equity);
+ document.getElementById('realized').textContent=money(s.realized_pnl);
+ document.getElementById('unrealized').textContent=money(s.unrealized_pnl);
+ document.getElementById('sessionPnl').textContent=money(s.session_pnl);
+ document.getElementById('sessionPnl').className='value '+(s.session_pnl>=0?'positive':'negative');
+ document.getElementById('cycles').textContent=s.cycles;
+ document.getElementById('positionCount').textContent=(s.positions||[]).length;
+ document.getElementById('state').textContent=s.running?'Motor executando automaticamente':'Motor pausado';
+ document.getElementById('engineState').textContent=s.running?'ATIVO':(s.global_locked?'BLOQUEADO':'PAUSADO');
+ document.getElementById('engineState').className='value '+(s.running?'positive':(s.global_locked?'negative':''));
+ document.getElementById('engineStage').textContent=s.engine_stage||'—';
+ document.getElementById('lastUpdate').textContent=s.last_update?new Date(s.last_update).toLocaleTimeString('pt-BR'):'—';
+ document.getElementById('tickerUpdate').textContent=s.ticker_updated?new Date(s.ticker_updated).toLocaleTimeString('pt-BR'):'Aguardando';
+ document.getElementById('pollInterval').textContent=(s.poll_seconds||15)+' s';
+ document.getElementById('riskInfo').textContent=`Risco por operação: ${num(s.risk_per_trade_pct)}% • Exposição máxima: ${num(s.max_total_exposure_pct)}%`;
+ document.getElementById('start').disabled=s.running;
+ document.getElementById('stop').disabled=!s.running;
+ const alertBox=document.getElementById('globalAlert');
+ if(s.global_locked){alertBox.hidden=false;alertBox.textContent='🔒 '+(s.global_reason||'LIMITE GLOBAL ATINGIDO')+'. Posições encerradas na simulação. Clique em INICIAR para abrir uma nova sessão.';}
+ else{alertBox.hidden=true;}
+ if(s.config)setConfigForm(s.config);
 
- document.getElementById('sessionPnl').className =
-  'value '+(s.session_pnl >= 0 ? 'positive' : 'negative');
+ const live=s.live_prices||{};
+ document.getElementById('markets').innerHTML=(s.signals||[]).map(a=>{
+  const price=live[a.symbol]||a.price;
+  return `<article class="card">
+   <b>${a.symbol}</b><div class="value">${money(price)}</div>
+   <div class="small">Preço do Ticker • Candle fechado: ${money(a.price)}</div>
+   <div class="small">EMA9 ${num(a.ema9)} • EMA21 ${num(a.ema21)}</div>
+   <div class="small">RSI ${num(a.rsi)} • ATR ${num(a.atr,4)}</div>
+   <div class="signal"><span class="tag ${a.signal==='COMPRA'?'buy':a.signal==='VENDA'?'sell':''}">${a.signal}</span></div>
+   <div class="small">${a.reason}</div>
+  </article>`;
+ }).join('')||'<div class="card small">Inicie o motor para carregar os dados.</div>';
 
- document.getElementById('cycles').textContent = s.cycles;
- document.getElementById('positionCount').textContent = (s.positions || []).length;
+ document.getElementById('positions').innerHTML=(s.positions||[]).map(p=>`
+  <div class="row"><span><b>${p.symbol} ${p.side}</b><br>
+   Entrada ${num(p.entry)} • Atual ${num(p.current)}<br>
+   Stop ${num(p.stop)} • Alvo ${num(p.target)}<br>
+   Limite de perda ${p.stop_amount==null?'Automático':money(p.stop_amount)} • Meta ${p.target_amount==null?'Automática':money(p.target_amount)}
+  </span><b class="${p.unrealized_pnl>=0?'positive':'negative'}">${money(p.unrealized_pnl)}</b></div>
+ `).join('')||'<div class="small">Nenhuma posição aberta.</div>';
 
- document.getElementById('state').textContent =
-  s.running ? 'Motor executando automaticamente' : 'Motor pausado';
-
- document.getElementById('engineState').textContent =
-  s.running ? 'ATIVO' : (s.global_locked ? 'BLOQUEADO' : 'PAUSADO');
-
- document.getElementById('engineState').className =
-  'value '+(s.running ? 'positive' : (s.global_locked ? 'negative' : ''));
-
- document.getElementById('engineStage').textContent = s.engine_stage || '—';
-
- document.getElementById('lastUpdate').textContent =
-  s.last_update ? new Date(s.last_update).toLocaleTimeString('pt-BR') : '—';
-
- document.getElementById('riskInfo').textContent =
-  `Risco por operação: ${num(s.risk_per_trade_pct)}% • Exposição máxima: ${num(s.max_total_exposure_pct)}%`;
-
- document.getElementById('start').disabled = s.running;
- document.getElementById('stop').disabled = !s.running;
-
- const alertBox = document.getElementById('globalAlert');
-
- if(s.global_locked){
-  alertBox.hidden = false;
-  alertBox.textContent =
-   '🔒 '+(s.global_reason || 'LIMITE GLOBAL ATINGIDO')+
-   '. Todas as posições foram encerradas na simulação. Clique em INICIAR para abrir uma nova sessão.';
- }else{
-  alertBox.hidden = true;
- }
-
- if(s.config){
-  setConfigForm(s.config);
- }
-
- document.getElementById('markets').innerHTML =
-  (s.signals || []).map(a=>`
-   <article class="card">
-    <b>${a.symbol}</b>
-    <div class="value">${money(a.price)}</div>
-    <div class="small">EMA9 ${num(a.ema9)} • EMA21 ${num(a.ema21)}</div>
-    <div class="small">RSI ${num(a.rsi)} • ATR ${num(a.atr,4)}</div>
-    <div class="signal">
-     <span class="tag ${a.signal==='COMPRA'?'buy':a.signal==='VENDA'?'sell':''}">
-      ${a.signal}
-     </span>
-    </div>
-    <div class="small">${a.reason}</div>
-   </article>
-  `).join('') ||
-  '<div class="card small">Inicie o motor para carregar os dados.</div>';
-
- document.getElementById('positions').innerHTML =
-  (s.positions || []).map(p=>`
-   <div class="row">
-    <span>
-     <b>${p.symbol} ${p.side}</b><br>
-     Entrada ${num(p.entry)} • Atual ${num(p.current)}<br>
-     Stop ${num(p.stop)} • Alvo ${num(p.target)}<br>
-     Limite de perda ${p.stop_amount == null ? 'Automático' : money(p.stop_amount)} • Meta ${p.target_amount == null ? 'Automática' : money(p.target_amount)}
-    </span>
-    <b class="${p.unrealized_pnl>=0?'positive':'negative'}">
-     ${money(p.unrealized_pnl)}
-    </b>
-   </div>
-  `).join('') ||
-  '<div class="small">Nenhuma posição aberta.</div>';
-
- document.getElementById('trades').innerHTML =
-  (s.trades || []).map(t=>`
-   <div class="row">
-    <span>
-     <b>${t.symbol} ${t.side}</b><br>
-     ${t.reason} • ${new Date(t.closed_at).toLocaleString('pt-BR')}
-    </span>
-    <b class="${t.pnl>=0?'positive':'negative'}">${money(t.pnl)}</b>
-   </div>
-  `).join('') ||
-  '<div class="small">Nenhuma operação encerrada.</div>';
-
+ document.getElementById('trades').innerHTML=(s.trades||[]).map(t=>`
+  <div class="row"><span><b>${t.symbol} ${t.side}</b><br>${t.reason} • ${new Date(t.closed_at).toLocaleString('pt-BR')}</span>
+  <b class="${t.pnl>=0?'positive':'negative'}">${money(t.pnl)}</b></div>
+ `).join('')||'<div class="small">Nenhuma operação encerrada.</div>';
  showError(s.last_error);
 }
-
 async function refresh(){
  if(busy)return;
- busy = true;
-
+ busy=true;
  try{
-  const response = await fetch('/api/status',{cache:'no-store'});
-
+  const response=await fetch('/api/status',{cache:'no-store'});
   if(!response.ok)throw new Error('HTTP '+response.status);
-
-  const data = await response.json();
-  render(data);
-
- }catch(e){
-  showError('Erro de conexão com o servidor. O Render pode estar iniciando ou indisponível.');
- }finally{
-  busy = false;
- }
+  render(await response.json());
+ }catch(e){showError('Erro de conexão com o servidor. O Render pode estar iniciando ou indisponível.');}
+ finally{busy=false;}
 }
-
 refresh();
 setInterval(refresh,5000);
 </script>
-
 </body>
 </html>
